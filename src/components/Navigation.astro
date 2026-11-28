@@ -47,14 +47,16 @@ const isCurrentPage = (href: string) => {
           <span> Available <span class='max-sm:hidden'>for my next role</span> from July '26</span>
         </Badge> -->
         <p>
-          <span class='hidden md:inline'>Local time — </span>{
-            new Date().toLocaleTimeString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit',
-              timeZone: 'Australia/Sydney',
-              hour12: false,
-            })
-          } Sydney, Australia
+          <span class='hidden md:inline'>Local time — </span><time data-sydney-time
+            >{
+              new Date().toLocaleTimeString('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Australia/Sydney',
+                hour12: false,
+              })
+            }</time
+          > Sydney, Australia
         </p>
       </div>
     </div>
@@ -163,6 +165,28 @@ const isCurrentPage = (href: string) => {
 
   initAnchorNav()
   document.addEventListener('astro:page-load', initAnchorNav)
+
+  // The server-rendered time is frozen at build time, so refresh it in the browser
+  const sydneyTimeFormat = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Australia/Sydney',
+    hour12: false,
+  })
+  let sydneyTimer: ReturnType<typeof setTimeout> | undefined
+
+  function updateSydneyTime() {
+    const now = new Date()
+    document.querySelectorAll<HTMLTimeElement>('[data-sydney-time]').forEach((el) => {
+      el.textContent = sydneyTimeFormat.format(now)
+    })
+    // Schedule the next update at the start of the next minute
+    clearTimeout(sydneyTimer)
+    sydneyTimer = setTimeout(updateSydneyTime, 60_000 - (now.getTime() % 60_000))
+  }
+
+  updateSydneyTime()
+  document.addEventListener('astro:page-load', updateSydneyTime)
 </script>
 <!-- <div>
     <span class='flex px-4 mb-2 text-base text-tx-3 md:text-sm'>Library</span>
